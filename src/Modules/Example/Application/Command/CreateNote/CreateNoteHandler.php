@@ -7,13 +7,11 @@ namespace App\Modules\Example\Application\Command\CreateNote;
 use App\Modules\Example\Contract\Event\NoteCreated;
 use App\Modules\Example\Domain\Entity\Note;
 use App\Modules\Example\Domain\Repository\NoteRepositoryInterface;
-use App\Modules\Example\Domain\ValueObject\NoteId;
 use App\Modules\Example\Domain\ValueObject\NoteTitle;
-use DateTimeImmutable;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * WRITE use-case. Thin orchestration: build the aggregate (domain enforces invariants),
+ * WRITE use-case. Thin orchestration: build the entity (it enforces its own rules),
  * persist it through the port, then announce the fact as a public event.
  */
 final readonly class CreateNoteHandler
@@ -26,12 +24,8 @@ final readonly class CreateNoteHandler
 
     public function handle(CreateNoteCommand $command): string
     {
-        $note = Note::create(
-            id: NoteId::generate(),
-            title: new NoteTitle($command->title),
-            body: $command->body,
-            createdAt: new DateTimeImmutable(),
-        );
+        // primitive → Value Object happens here, at the use-case boundary
+        $note = Note::create(new NoteTitle($command->title), $command->body);
 
         $this->notes->save($note);
 

@@ -7,8 +7,8 @@ namespace App\Modules\Example\Domain\ValueObject;
 use InvalidArgumentException;
 
 /**
- * Immutable identity Value Object. Generates and validates its own format,
- * so the rest of the domain never juggles raw strings.
+ * Identity Value Object — generates and validates its own format, so the rest of the
+ * domain never passes raw, unvalidated strings around.
  */
 final readonly class NoteId
 {

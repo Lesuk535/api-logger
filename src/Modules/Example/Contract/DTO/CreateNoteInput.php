@@ -6,7 +6,7 @@ namespace App\Modules\Example\Contract\DTO;
 
 /**
  * Public WRITE input for other modules calling ExampleFacade::create().
- * Primitives only — callers must not know about the domain (NoteTitle VO, etc.).
+ * Primitives only — callers must not know about the domain internals.
  */
 final readonly class CreateNoteInput
 {

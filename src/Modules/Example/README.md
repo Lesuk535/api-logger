@@ -14,8 +14,8 @@ Domain used here: a trivial **Note** (title + body) — deliberately boring, so 
 
 ```text
 Example/
-├── Domain/                         # pure PHP, no framework, no Doctrine
-│   ├── Entity/Note.php              #   aggregate root (created via factory, holds invariants)
+├── Domain/                         # business model
+│   ├── Entity/Note.php              #   Doctrine entity (attributes); VOs at its API, named ctor + rename()
 │   ├── ValueObject/NoteId.php       #   identity VO (generates + validates its own format)
 │   ├── ValueObject/NoteTitle.php    #   VO guarding an invariant (1..120 chars)
 │   └── Repository/
@@ -65,8 +65,15 @@ Presentation ─┐
 Contract  ────┘
 ```
 
-`Domain` depends on **nothing**. Everything points inward. That is why the domain is
-unit-testable without a database, a framework, or a network.
+Everything points inward, so the domain stays unit-testable without a network or HTTP.
+
+> **The entity is a *pragmatic* Doctrine entity.** Mapping lives in attributes on `Note`
+> itself (the only framework dependency in `Domain`) — no XML-in-Infrastructure ceremony.
+> **Value Objects are kept** (`NoteId`, `NoteTitle`) because they earn their place: they
+> validate once and make invalid state unrepresentable. They live at the entity's *API*
+> (`create()`/`rename()` take VOs, getters return them) while the DB columns stay plain
+> scalars — so we get VO safety without custom DBAL types or embeddables. Named constructor +
+> `rename()` (no public setters) keep it from going anemic.
 
 ### 2. Where interfaces vs implementations live
 
@@ -127,13 +134,14 @@ This module owns its migrations under `Infrastructure/Persistence/Migrations/`
 
 ```bash
 make migration m=Example        # empty migration into THIS module
-make migration-diff m=Example   # diff from this module's ORM mapping (once it has entities)
+make migration-diff m=Example   # diff from this module's ORM mapping
 make migrate                    # apply all modules' migrations together
 ```
 
-> `Note` is in-memory here, so there is nothing to diff yet. To make it real: add a
-> Doctrine mapping (keep it in `Infrastructure`, e.g. XML, to keep `Domain` pure),
-> replace `InMemoryNoteStore` with a Doctrine repository, then `make migration-diff m=Example`.
+> `Note` is already a Doctrine entity (attributes), but persistence here is still the
+> in-memory adapter. To make it real: enable this module's ORM mapping in
+> `config/packages/doctrine.yaml`, replace `InMemoryNoteStore` with a Doctrine repository,
+> then `make migration-diff m=Example` to generate the table migration.
 
 ---
 
