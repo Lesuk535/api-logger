@@ -1,0 +1,19 @@
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+# Tooling caches
+/.deptrac.cache
+/.phpunit.result.cache
+/.php-cs-fixer.cache
+
+# IDE
+/.idea/
+/.vscode/

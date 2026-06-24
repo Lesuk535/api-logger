@@ -1,0 +1,23 @@
+# Services for the Example module. Picked up by the glob import in config/services.yaml.
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # One shared in-memory adapter behind BOTH ports (so writes are visible to reads).
+    App\Modules\Example\Infrastructure\Persistence\InMemory\InMemoryNoteStore: ~
+
+    # WRITE port (Domain) → adapter (Infrastructure).
+    App\Modules\Example\Domain\Repository\NoteRepositoryInterface:
+        '@App\Modules\Example\Infrastructure\Persistence\InMemory\InMemoryNoteStore'
+
+    # READ port (Application) → same adapter.
+    App\Modules\Example\Application\Query\NoteReadRepositoryInterface:
+        '@App\Modules\Example\Infrastructure\Persistence\InMemory\InMemoryNoteStore'
+
+    # Public Contract facades → their Application implementations.
+    App\Modules\Example\Contract\ExampleFacade:
+        '@App\Modules\Example\Application\ExampleFacadeHandler'
+
+    App\Modules\Example\Contract\NoteFinder:
+        '@App\Modules\Example\Application\NoteFinderHandler'

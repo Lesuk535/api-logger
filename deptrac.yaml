@@ -1,0 +1,50 @@
+deptrac:
+    paths:
+        - ./src
+
+    layers:
+        - name: LoggingInternal
+          collectors:
+              - type: bool
+                must:
+                    - { type: directory, value: src/Modules/Logging/.* }
+                must_not:
+                    - { type: directory, value: src/Modules/Logging/Contract/.* }
+        - name: CatalogInternal
+          collectors:
+              - type: bool
+                must:
+                    - { type: directory, value: src/Modules/Catalog/.* }
+                must_not:
+                    - { type: directory, value: src/Modules/Catalog/Contract/.* }
+        - name: ExampleInternal
+          collectors:
+              - type: bool
+                must:
+                    - { type: directory, value: src/Modules/Example/.* }
+                must_not:
+                    - { type: directory, value: src/Modules/Example/Contract/.* }
+
+        - name: LoggingContract
+          collectors:
+              - { type: directory, value: src/Modules/Logging/Contract/.* }
+        - name: CatalogContract
+          collectors:
+              - { type: directory, value: src/Modules/Catalog/Contract/.* }
+        - name: ExampleContract
+          collectors:
+              - { type: directory, value: src/Modules/Example/Contract/.* }
+
+    ruleset:
+        LoggingInternal:
+            - LoggingContract
+            - CatalogContract
+        CatalogInternal:
+            - CatalogContract
+            - LoggingContract
+        ExampleInternal:
+            - ExampleContract
+
+        LoggingContract: ~
+        CatalogContract: ~
+        ExampleContract: ~

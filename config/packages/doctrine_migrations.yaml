@@ -1,0 +1,8 @@
+doctrine_migrations:
+    # Кожен модуль тримає свої міграції у себе: namespace → шлях усередині модуля.
+    # `status`/`migrate` бачать усі шляхи разом; при генерації вкажи --namespace,
+    # щоб новий файл ліг у потрібний модуль.
+    migrations_paths:
+        'App\Modules\Catalog\Infrastructure\Persistence\Migrations': '%kernel.project_dir%/src/Modules/Catalog/Infrastructure/Persistence/Migrations'
+        'App\Modules\Logging\Infrastructure\Persistence\Migrations': '%kernel.project_dir%/src/Modules/Logging/Infrastructure/Persistence/Migrations'
+    enable_profiler: false
