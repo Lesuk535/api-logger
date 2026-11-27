@@ -1,0 +1,4 @@
+# Routes of every module in this package. A bundle cannot register routes on its own,
+# so the host application imports this one file (see the app's config/routes.yaml).
+core_modules:
+    resource: '../src/*/Infrastructure/Symfony/routes.yaml'

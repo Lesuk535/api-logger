@@ -8,10 +8,6 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
 
-# Кожен модуль приносить свій services.yaml. Глоб підхоплює нові модулі автоматично.
-imports:
-    - { resource: '../src/Modules/*/Infrastructure/Symfony/services.yaml' }
-
 services:
     # default configuration for services in *this* file
     _defaults:
@@ -24,13 +20,7 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
-            # Не сервіси: домен-моделі, value objects, DTO та події між модулями.
-            - '../src/Modules/*/Domain/Entity/'
-            - '../src/Modules/*/Domain/ValueObject/'
-            - '../src/Modules/*/Contract/DTO/'
-            - '../src/Modules/*/Contract/Event/'
-            # Класи міграцій — не сервіси; їх виконує doctrine-migrations.
-            - '../src/Modules/*/Infrastructure/Persistence/Migrations/'
+            - '../src/ApiLogger/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

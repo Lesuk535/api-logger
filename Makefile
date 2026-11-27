@@ -59,15 +59,15 @@ worker: ## Run the queue worker (for the redis transport)
 	$(CONSOLE) messenger:consume async -vv
 
 ## --- Migrations (each one lands inside its own module) ---
-# New empty migration in a module: make migration m=Logging
-migration: ## make migration m=Logging  (generate a migration into module m)
+# New empty migration in a module of the core package: make migration m=Example
+migration: ## make migration m=Example  (generate a migration into module m)
 	$(CONSOLE) doctrine:migrations:generate \
-		--namespace='App\Modules\$(m)\Infrastructure\Persistence\Migrations'
+		--namespace='ApiLogger\Core\$(m)\Infrastructure\Persistence\Migrations'
 
-# Diff from a module's mapping: make migration-diff m=Logging
-migration-diff: ## make migration-diff m=Logging  (schema diff into module m)
+# Diff from a module's mapping: make migration-diff m=Example
+migration-diff: ## make migration-diff m=Example  (schema diff into module m)
 	$(CONSOLE) doctrine:migrations:diff \
-		--namespace='App\Modules\$(m)\Infrastructure\Persistence\Migrations'
+		--namespace='ApiLogger\Core\$(m)\Infrastructure\Persistence\Migrations'
 
 migrate: ## Apply all migrations (from every module)
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction

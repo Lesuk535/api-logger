@@ -1,8 +1,12 @@
 {
     "preset": "symfony",
+    "exclude": [
+        "var"
+    ],
     "notName": [
         "reference.php",
-        "preload.php"
+        "preload.php",
+        "bundles.php"
     ],
     "rules": {
         "declare_strict_types": true,

@@ -1,0 +1,21 @@
+# Wiring of the core package. Imported by ApiLoggerCoreBundle::loadExtension(), NOT by the
+# application — the host app's config/services.yaml only knows about its own App\ namespace.
+imports:
+    - { resource: '../src/*/Infrastructure/Symfony/services.yaml' }
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    ApiLogger\Core\:
+        resource: '../src/'
+        exclude:
+            - '../src/ApiLoggerCoreBundle.php'
+            # Not services: domain models, value objects, DTOs and cross-module events.
+            - '../src/*/Domain/Entity/'
+            - '../src/*/Domain/ValueObject/'
+            - '../src/*/Contract/DTO/'
+            - '../src/*/Contract/Event/'
+            # Migration classes are run by doctrine-migrations, not the container.
+            - '../src/*/Infrastructure/Persistence/Migrations/'
