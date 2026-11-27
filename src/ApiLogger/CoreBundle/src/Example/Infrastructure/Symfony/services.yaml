@@ -1,4 +1,6 @@
-# Services for the Example module. Picked up by the glob import in config/services.yaml.
+# yaml-language-server: $schema=../../../../../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# Services for the Example module. Picked up by the glob import in the bundle's config/services.yaml.
 services:
     _defaults:
         autowire: true

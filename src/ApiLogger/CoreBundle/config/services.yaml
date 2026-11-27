@@ -1,3 +1,5 @@
+# yaml-language-server: $schema=../../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
 # Wiring of the core package. Imported by ApiLoggerCoreBundle::loadExtension(), NOT by the
 # application — the host app's config/services.yaml only knows about its own App\ namespace.
 imports:
