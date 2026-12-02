@@ -17,8 +17,6 @@ services:
       #- /app/vendor
     environment:
       FRANKENPHP_WORKER_CONFIG: watch
-      FRANKENPHP_SITE_CONFIG: hot_reload
-      MERCURE_EXTRA_DIRECTIVES: demo
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: "${XDEBUG_MODE:-develop}"
       APP_ENV: "${APP_ENV:-dev}"
@@ -30,11 +28,30 @@ services:
       # Ensure that host.docker.internal is correctly defined on Linux
       - host.docker.internal:host-gateway
     tty: true
-###> symfony/mercure-bundle ###
-###< symfony/mercure-bundle ###
+
+  # UI dev server with hot reload: http://localhost:5173 (proxies /api to the php service).
+  frontend:
+    image: ${IMAGES_PREFIX:-}app-frontend-dev
+    build:
+      context: .
+      target: frontend_dev
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./frontend:/frontend
+      # Linux binaries (rolldown, oxlint, tailwind) must not mix with the host's node_modules.
+      - frontend_node_modules:/frontend/node_modules
+    environment:
+      API_PROXY_TARGET: http://php
+    ports:
+      - "${UI_PORT:-5173}:5173"
+    depends_on:
+      - php
 
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
       - "5432"
 ###< doctrine/doctrine-bundle ###
+
+volumes:
+  frontend_node_modules:

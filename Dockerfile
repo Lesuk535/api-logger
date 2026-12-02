@@ -1,7 +1,10 @@
 #syntax=docker/dockerfile:1
 
 # Versions
-FROM dunglas/frankenphp:1-php8.5 AS frankenphp_upstream
+# Pinned to a minor version (patches still flow): a floating "1-php8.5" once pulled
+# breaking Caddyfile changes. Bump deliberately and run
+# `frankenphp validate --config /etc/frankenphp/Caddyfile` in the new image.
+FROM dunglas/frankenphp:1.14-php8.5 AS frankenphp_upstream
 
 # The different stages of this Dockerfile are meant to be built into separate images
 # https://docs.docker.com/build/building/multi-stage/#stop-at-a-specific-build-stage
@@ -36,12 +39,6 @@ EOF
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
 ENV PHP_INI_SCAN_DIR=":$PHP_INI_DIR/app.conf.d"
-
-###> recipes ###
-###> doctrine/doctrine-bundle ###
-RUN install-php-extensions pdo_pgsql
-###< doctrine/doctrine-bundle ###
-###< recipes ###
 
 COPY --link frankenphp/conf.d/10-app.ini $PHP_INI_DIR/app.conf.d/
 COPY --link --chmod=755 frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
@@ -85,6 +82,29 @@ COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
 
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--watch" ]
 
+# UI (frontend/): Vite dev server
+FROM node:26-alpine AS frontend_dev
+
+WORKDIR /frontend
+
+# node_modules is a named volume initialised from this directory; any host UID must write to it.
+RUN mkdir node_modules && chmod 777 node_modules
+
+ENV npm_config_cache=/tmp/.npm
+
+CMD ["sh", "-c", "npm install --no-audit --no-fund && exec npm run dev"]
+
+# UI (frontend/): static build for the prod image
+FROM node:26-alpine AS frontend_build
+
+WORKDIR /frontend
+
+COPY --link frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY --link frontend/ ./
+RUN npm run build
+
 # Builder for the prod FrankenPHP image
 FROM frankenphp_base AS frankenphp_prod_builder
 
@@ -96,19 +116,19 @@ COPY --link frankenphp/conf.d/20-app.prod.ini $PHP_INI_DIR/app.conf.d/
 
 # prevent the reinstallation of vendors at every changes in the source code
 COPY --link composer.* symfony.* ./
+# api-logger/core-bundle is a Composer "path" repository: its composer.json must exist
+# before the install (the rest of its sources arrive with the full copy below).
+COPY --link src/ApiLogger/CoreBundle/composer.json src/ApiLogger/CoreBundle/
 RUN composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
 
 # copy sources
-COPY --link --exclude=frankenphp/ . ./
+COPY --link --exclude=frankenphp/ --exclude=frontend/ . ./
 
 RUN <<-EOF
 	mkdir -p var/cache var/log var/share
 	composer dump-autoload --classmap-authoritative --no-dev
 	composer dump-env prod
 	composer run-script --no-dev post-install-cmd
-	if [ -f importmap.php ]; then
-		php bin/console asset-map:compile
-	fi
 	chmod +x bin/console
 	chmod -R g=u var
 	sync
@@ -166,6 +186,8 @@ RUN <<-EOF
 EOF
 
 COPY --link --exclude=var --from=frankenphp_prod_builder /app /app
+# The UI is served by Caddy from public/ (see the @ui rewrite in the Caddyfile).
+COPY --link --from=frontend_build /frontend/dist /app/public
 # Group 0 + g=u for arbitrary-UID runtimes (e.g. OpenShift).
 COPY --chown=www-data:0 --from=frankenphp_prod_builder /app/var /app/var
 RUN chmod g=u /app/var

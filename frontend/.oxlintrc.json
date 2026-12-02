@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "import"],
+  "ignorePatterns": ["dist/**", "src/lib/api/schema.d.ts"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/features/*/*"],
+            "message": "Import another feature only through its index.ts (@/features/<name>); inside a feature use relative imports."
+          },
+          {
+            "group": ["@/app", "@/app/**"],
+            "message": "app/ composes the application; nothing imports it."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/lib/**",
+        "src/components/**",
+        "src/utils/**",
+        "src/icons/**",
+        "src/contexts/**",
+        "src/layouts/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/**", "@/app", "@/app/**"],
+                "message": "Shared code must not depend on features or app/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/test/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

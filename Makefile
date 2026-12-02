@@ -6,10 +6,11 @@ DC        = docker compose
 HOST_USER = $(shell id -u):$(shell id -g)
 PHP       = $(DC) run --rm -T php
 CONSOLE   = $(PHP) bin/console
+NPM       = $(DC) run --rm --no-deps -T frontend npm
 
 .DEFAULT_GOAL := help
-.PHONY: help up down build sh composer console cc fix-perms \
-        lint lint-test analyse deptrac check worker \
+.PHONY: help up down build logs sh composer console cc fix-perms npm \
+        lint lint-test analyse deptrac api-types front-check front-test check test test-db \
         migration migration-diff migrate migrate-status
 
 help: ## Show this list
@@ -25,6 +26,9 @@ down: ## Stop the stack
 build: ## Rebuild the images
 	$(DC) build
 
+logs: ## Follow the app logs (Monolog writes to the container's stderr)
+	$(DC) logs -f php
+
 sh: ## Interactive shell in the php container
 	$(DC) run --rm php bash
 
@@ -33,6 +37,9 @@ composer: ## make composer c="require foo/bar"
 
 console: ## make console c="debug:router"
 	$(CONSOLE) $(c)
+
+npm: ## make npm c="install foo" (UI in frontend/)
+	$(NPM) $(c)
 
 cc: ## Clear the cache
 	$(CONSOLE) cache:clear
@@ -48,24 +55,42 @@ lint-test: ## Check code style without changing files
 	$(PHP) vendor/bin/pint --test
 
 analyse: ## Static analysis (PHPStan)
-	$(PHP) sh -c 'bin/console cache:warmup && vendor/bin/phpstan analyse'
+	$(PHP) sh -c 'bin/console cache:warmup && vendor/bin/phpstan analyse --memory-limit=1G'
 
 deptrac: ## Check module boundaries (Deptrac)
 	$(PHP) vendor/bin/deptrac analyse --config-file=deptrac.yaml
 
-check: lint-test analyse deptrac ## Run all checks together
+api-types: ## UI: regenerate frontend/src/lib/api/schema.d.ts from the OpenAPI docs
+	$(CONSOLE) api:openapi:export --output=frontend/openapi.json
+	$(NPM) run api:types
 
-worker: ## Run the queue worker (for the redis transport)
-	$(CONSOLE) messenger:consume async -vv
+front-check: ## UI: API types up to date, type-check, lint (oxlint), formatting (Prettier)
+	$(NPM) install --no-audit --no-fund
+	$(CONSOLE) api:openapi:export --output=frontend/openapi.json
+	$(NPM) run api:types -- --check
+	$(NPM) run check
+
+front-test: ## UI: run Vitest
+	$(NPM) install --no-audit --no-fund
+	$(NPM) run test
+
+check: lint-test analyse deptrac front-check ## Run all checks together
+
+test-db: ## Create/migrate the test database (app_test)
+	$(CONSOLE) doctrine:database:create --if-not-exists --env=test
+	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+
+test: test-db ## Run PHPUnit; narrow with s=unit|integration|functional or f=<filter>
+	$(PHP) bin/phpunit $(if $(s),--testsuite=$(s)) $(if $(f),--filter=$(f))
 
 ## --- Migrations (each one lands inside its own module) ---
-# New empty migration in a module of the core package: make migration m=Example
-migration: ## make migration m=Example  (generate a migration into module m)
+# New empty migration in a module of the core package: make migration m=Auth
+migration: ## make migration m=Auth  (generate a migration into module m)
 	$(CONSOLE) doctrine:migrations:generate \
 		--namespace='ApiLogger\Core\$(m)\Infrastructure\Persistence\Migrations'
 
-# Diff from a module's mapping: make migration-diff m=Example
-migration-diff: ## make migration-diff m=Example  (schema diff into module m)
+# Diff from a module's mapping: make migration-diff m=Auth
+migration-diff: ## make migration-diff m=Auth  (schema diff into module m)
 	$(CONSOLE) doctrine:migrations:diff \
 		--namespace='ApiLogger\Core\$(m)\Infrastructure\Persistence\Migrations'
 

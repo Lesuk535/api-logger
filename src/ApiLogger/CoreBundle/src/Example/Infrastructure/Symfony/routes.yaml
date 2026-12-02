@@ -1,5 +1,0 @@
-# Routes for the Example module. Path is relative to this file (Infrastructure/Symfony/).
-example:
-    resource: '../../Presentation/Controller/'
-    type: attribute
-    prefix: /api/example

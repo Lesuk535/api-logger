@@ -1,0 +1,50 @@
+api_platform:
+    title: api-logger
+    version: 1.0.0
+
+    # Resources are DTOs in each module's Presentation/Api/Resource (mapping paths are
+    # prepended by ApiLoggerCoreBundle); entities are never exposed, so no Doctrine bridge.
+    doctrine:
+        enabled: false
+
+    formats:
+        jsonapi: ['application/vnd.api+json']
+    patch_formats:
+        jsonapi: ['application/vnd.api+json']
+    error_formats:
+        jsonapi: ['application/vnd.api+json']
+        jsonproblem: ['application/problem+json', 'application/json']
+    docs_formats:
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+
+    jsonapi:
+        use_iri_as_id: false
+
+    # DomainError kinds (Shared/Contract/Exception) → HTTP; the exception message becomes "detail".
+    exception_to_status:
+        Symfony\Component\Serializer\Exception\ExceptionInterface: 400
+        ApiLogger\Core\Shared\Contract\Exception\ValidationFailed: 422
+        ApiLogger\Core\Shared\Contract\Exception\AuthenticationFailed: 401
+        ApiLogger\Core\Shared\Contract\Exception\NotFound: 404
+        ApiLogger\Core\Shared\Contract\Exception\Conflict: 409
+        ApiLogger\Core\Shared\Contract\Exception\RateLimited: 429
+
+    description: |
+        HTTP API of api-logger. Resources are JSON:API (`application/vnd.api+json`) and need
+        `Authorization: Bearer <jwt>` from `POST /api/auth/login`. Errors are JSON:API `errors[]`, or
+        Problem Details (`application/problem+json`) for `Accept: application/json`.
+
+    swagger:
+        http_auth:
+            JWT:
+                scheme: bearer
+                bearerFormat: JWT
+
+    defaults:
+        stateless: true
+        collect_denormalization_errors: true
+        denormalization_context:
+            allow_extra_attributes: false
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']

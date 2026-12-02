@@ -4,21 +4,37 @@ declare(strict_types=1);
 
 namespace ApiLogger\Core;
 
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
-/**
- * Composition root of the core package.
- *
- * Unlike the modules under src/Modules, a bundle carries its own wiring: nothing in the
- * host application globs for it. Everything this package needs from the container is
- * declared here, so `composer require` + one line in bundles.php is the whole install.
- */
-final class ApiLoggerCoreBundle extends AbstractBundle
+final class ApiLoggerCoreBundle extends AbstractBundle implements CompilerPassInterface
 {
-    /** Config key under which an application configures this bundle (config/packages/api_logger.yaml). */
     protected string $extensionAlias = 'api_logger';
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        $container->addCompilerPass($this, PassConfig::TYPE_BEFORE_OPTIMIZATION, 1);
+    }
+
+    public function process(ContainerBuilder $container): void
+    {
+        foreach ($container->getDefinitions() as $definition) {
+            $class = $definition->getClass() ?? '';
+
+            if ($definition->hasTag('monolog.logger')
+                || 1 !== preg_match('/^ApiLogger\\\\Core\\\\(\w+)\\\\/', $class, $match)) {
+                continue;
+            }
+
+            $channel = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $match[1]));
+            $definition->addTag('monolog.logger', ['channel' => $channel]);
+        }
+    }
 
     /**
      * @param array<string, mixed> $config
@@ -28,28 +44,23 @@ final class ApiLoggerCoreBundle extends AbstractBundle
         $configurator->import(__DIR__.'/../config/services.yaml');
     }
 
-    /**
-     * Defaults this package needs from *other* bundles. The application's config/packages
-     * stays untouched: a module owns its schema, so it registers its own ORM mapping and
-     * migration path here. Messenger routing and the Elasticsearch client will land here too.
-     *
-     * Everything set here is *prepended*, so the application can still override it.
-     */
     public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
-        // A module configures the third-party bundles it needs in its own packages/ directory,
-        // exactly like an application does in config/packages. The glob picks up new modules.
         $configurator->import(__DIR__.'/*/Infrastructure/Symfony/packages/*.{php,yaml}');
+
+        $configurator->extension('api_platform', [
+            'mapping' => ['paths' => glob(__DIR__.'/*/Presentation/Api/Resource', \GLOB_ONLYDIR) ?: []],
+        ]);
 
         $configurator->extension('doctrine', [
             'orm' => [
                 'mappings' => [
-                    'ApiLoggerExample' => [
+                    'ApiLoggerAuth' => [
                         'type' => 'attribute',
                         'is_bundle' => false,
-                        'dir' => __DIR__.'/Example/Domain/Entity',
-                        'prefix' => 'ApiLogger\Core\Example\Domain\Entity',
-                        'alias' => 'Example',
+                        'dir' => __DIR__.'/Auth/Domain/Entity',
+                        'prefix' => 'ApiLogger\Core\Auth\Domain\Entity',
+                        'alias' => 'Auth',
                     ],
                 ],
             ],
@@ -57,7 +68,7 @@ final class ApiLoggerCoreBundle extends AbstractBundle
 
         $configurator->extension('doctrine_migrations', [
             'migrations_paths' => [
-                'ApiLogger\Core\Example\Infrastructure\Persistence\Migrations' => __DIR__.'/Example/Infrastructure/Persistence/Migrations',
+                'ApiLogger\Core\Auth\Infrastructure\Persistence\Migrations' => __DIR__.'/Auth/Infrastructure/Persistence/Migrations',
             ],
         ]);
     }

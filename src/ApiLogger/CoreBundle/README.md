@@ -27,7 +27,7 @@ src/ApiLogger/CoreBundle/
 └── src/
     ├── ApiLoggerCoreBundle.php   # composition root — the only class outside a module
     ├── Shared/                   # cross-cutting module; depends on nothing (see its README)
-    └── Example/                  # a module: Domain / Application / Contract / Infrastructure / Presentation
+    └── Auth/                     # a module: Domain / Application / Contract / Infrastructure / Presentation
 ```
 
 Every class belongs to a module — CLI commands included, as entry points under
@@ -45,16 +45,17 @@ step is involved.
 Smoke test that the wiring is alive:
 
 ```bash
-make console c=api-logger:about
+make console c=api-logger:user:list
 ```
 
 ## Adding a module
 
-1. Create `src/<Module>/` with the usual layers — copy `src/Example/`.
+1. Create `src/<Module>/` with the usual layers — `src/Auth/` is the reference.
 2. Services: the PSR-4 block in `config/services.yaml` covers them, and the glob above it
    picks up the module's own `Infrastructure/Symfony/services.yaml`.
-3. Routes: drop `Infrastructure/Symfony/routes.yaml` in the module; `config/routes.yaml`
-   globs it. A bundle cannot register routes on its own, so the application imports that one
+3. Routes: HTTP API operations are API Platform resources in `Presentation/Api/Resource`
+   (found automatically). A plain controller (e.g. SDK ingest) goes with
+   `Infrastructure/Symfony/routes.yaml` in the module; `config/routes.yaml` globs it. A bundle cannot register routes on its own, so the application imports that one
    file via `@ApiLoggerCoreBundle/config/routes.yaml` — a single line, once.
-4. ORM mapping and migration path: add them in `prependExtension()`, next to Example's.
+4. ORM mapping and migration path: add them in `prependExtension()`, next to Auth's.
    Generate migrations with `make migration m=<Module>`.

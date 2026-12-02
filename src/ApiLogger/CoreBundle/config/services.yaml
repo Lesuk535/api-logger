@@ -19,5 +19,10 @@ services:
             - '../src/*/Domain/ValueObject/'
             - '../src/*/Contract/DTO/'
             - '../src/*/Contract/Event/'
+            # API Platform resources and operation inputs: DTOs read from metadata, not services.
+            - '../src/*/Presentation/Api/Resource/'
+            - '../src/*/Presentation/Api/Input/'
             # Migration classes are run by doctrine-migrations, not the container.
             - '../src/*/Infrastructure/Persistence/Migrations/'
+            # Each module carries its tests; they are never services.
+            - '../src/*/Tests/'

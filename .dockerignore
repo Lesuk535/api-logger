@@ -32,3 +32,10 @@ vendor/
 .env.local
 .env.local.php
 .env.test
+# JWT signing keys: dev keys must never ship in an image; prod generates its own on start.
+config/jwt/*.pem
+# Module tests (src/ApiLogger/CoreBundle/src/<Module>/Tests) never ship in an image.
+src/ApiLogger/CoreBundle/src/*/Tests
+# UI: dependencies and build output are produced inside the image.
+frontend/node_modules/
+frontend/dist/

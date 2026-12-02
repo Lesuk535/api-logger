@@ -42,8 +42,8 @@ src/Modules/Catalog/
 │   ├── ValueObject/         #   типізовані значення з інваріантами
 │   └── Repository/          #   ПОРТИ (інтерфейси) write-сторони
 ├── Application/            # use-case'и / оркестрація (без I/O)
-│   ├── Command/             #   запис (Command + Handler)
-│   ├── Query/               #   читання (Query + Handler + read-порт)
+│   ├── Command/             #   запис: <Name>Handler з __invoke(...параметри)
+│   ├── Query/               #   читання: <Name>Handler + read-порт
 │   └── *FacadeHandler.php   #   реалізації Contract-фасадів (чиста оркестрація)
 ├── Infrastructure/        # адаптери до зовнішнього світу + framework glue
 │   ├── Persistence/
@@ -51,11 +51,12 @@ src/Modules/Catalog/
 │   │   └── Migrations/      #   міграції САМЕ цього модуля
 │   └── Symfony/             #   composition root: services.yaml + routes.yaml
 ├── Presentation/          # точки входу: HTTP-контролери, message-handler'и
-└── Contract/              # ЄДИНА публічна поверхня для інших модулів
-    ├── *Facade.php          #   write-фасад (sync)
-    ├── *Finder.php          #   read-фасад (sync, окремо — CQRS на межі)
-    ├── DTO/                 #   вхідні/вихідні DTO (примітиви)
-    └── Event/               #   публічні події (async)
+├── Contract/              # ЄДИНА публічна поверхня для інших модулів
+│   ├── *Facade.php          #   write-фасад (sync)
+│   ├── *Finder.php          #   read-фасад (sync, окремо — CQRS на межі)
+│   ├── DTO/                 #   вхідні/вихідні DTO (примітиви)
+│   └── Event/               #   публічні події (async)
+└── Tests/                 # тести модуля: Unit/, Integration/, Functional/, Support/ (фейки)
 ```
 
 Правило напряму залежностей:
@@ -109,7 +110,7 @@ services:
 
     # Порт (Domain) → адаптер (Infrastructure).
     App\Modules\Catalog\Domain\Repository\ProductRepositoryInterface:
-        '@App\Modules\Catalog\Infrastructure\Persistence\Doctrine\DoctrineProductRepository'
+        '@App\Modules\Catalog\Infrastructure\Persistence\Doctrine\ProductRepository'
 
     # Публічний фасад (Contract) → реалізація (Application).
     App\Modules\Catalog\Contract\CatalogFacade:
@@ -148,6 +149,12 @@ catalog:
 Контролери позначаєш атрибутами `#[Route('/products', name: 'list', methods: ['GET'])]`
 — з `name_prefix` ім'я стане `catalog_list`. Перевірка: `bin/console debug:router`.
 
+> **У api-logger публічне HTTP — ресурси API Platform** (формат JSON:API), а не контролери:
+> `<Module>/Presentation/Api/Resource/*` + provider/processor над handler'ами модуля. Бандл сам
+> додає ці теки в `api_platform.mapping.paths`, тож `routes.yaml` модулю не потрібен. Звичайний
+> контролер із `routes.yaml`, як вище, — лише для нестандартних ендпоінтів (ingest від SDK).
+> Деталі — скіл `module-code-conventions`, розділ «HTTP API».
+
 > На відміну від Laravel, роути компілюються в оптимізований matcher на `cache:warmup`,
 > кеш надійний (немає проблеми `route:cache` із closure).
 
@@ -165,7 +172,7 @@ interface CatalogFacade {
     public function addProduct(AddProductInput $input): string;
 }
 
-// Application: реалізація (чиста оркестрація — мапить публічний DTO у внутрішній Command)
+// Application: реалізація (чиста оркестрація — розкладає публічний DTO в аргументи handler'а)
 final class CatalogFacadeHandler implements CatalogFacade { /* ... */ }
 
 // Інший модуль інжектить ТІЛЬКИ інтерфейс:
@@ -245,7 +252,7 @@ Handler'и можна викликати напряму (CQRS-lite) або че�
 
 - **Інтерфейс (порт)** → там, хто його *потребує*: write-порт у `Domain`, read-порт у `Application`.
 - **Реалізація (адаптер)** → за тим, що вона *робить*:
-  - торкається БД/черги/файлів/HTTP → **Infrastructure** (напр. `DoctrineProductRepository`);
+  - торкається БД/черги/файлів/HTTP → **Infrastructure** (напр. `Persistence/Doctrine/ProductRepository` — технологію називає тека, не клас);
   - чиста бізнес-оркестрація → **Application** (напр. реалізація фасаду).
 
 Так `Application` лишається без Doctrine → тестується з in-memory підставкою, а адаптер
@@ -389,7 +396,7 @@ parameters:
 | Через межу модуля — лише `Contract/` | Deptrac (заборона на `Domain/Application/Infrastructure`) |
 | Реалізація з I/O → Infrastructure; оркестрація → Application | code review |
 | Читання й запис розділені (CQRS-lite) | `Application/Command` + `Application/Query` |
-| Entity/VO/DTO/Event/Migrations — не сервіси | `exclude` у `config/services.yaml` |
+| Entity/VO/DTO/Event/Migrations/Tests — не сервіси | `exclude` у `config/services.yaml` |
 | Кожен модуль самодостатній (свій services/routes/migrations) | glob-імпорти + `migrations_paths` |
 | Імена роутів без колізій | `name_prefix` на модуль |
 | Новий модуль не потребує правок глобального конфігу | glob знаходить його сам |

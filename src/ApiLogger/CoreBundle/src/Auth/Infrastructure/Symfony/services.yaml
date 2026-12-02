@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../../../../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# Services for the Auth module. Picked up by the glob import in the bundle's config/services.yaml.
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # WRITE port (Domain) → Doctrine ORM: loads/saves the User aggregate for use cases.
+    ApiLogger\Core\Auth\Domain\Repository\UserRepositoryInterface:
+        '@ApiLogger\Core\Auth\Infrastructure\Persistence\Doctrine\UserRepository'
+
+    # READ port (Application) → DQL scalar selects into UserView, for display only.
+    ApiLogger\Core\Auth\Application\Query\UserReadRepositoryInterface:
+        '@ApiLogger\Core\Auth\Infrastructure\Persistence\Doctrine\UserReadRepository'
+
+    ApiLogger\Core\Auth\Application\Port\PasswordHasherInterface:
+        '@ApiLogger\Core\Auth\Infrastructure\Security\PasswordHasher'
+
+    ApiLogger\Core\Auth\Application\Port\LoginRateLimiterInterface:
+        '@ApiLogger\Core\Auth\Infrastructure\Security\LoginRateLimiter'
+
+    ApiLogger\Core\Auth\Application\Port\TokenIssuerInterface:
+        '@ApiLogger\Core\Auth\Infrastructure\Security\TokenIssuer'

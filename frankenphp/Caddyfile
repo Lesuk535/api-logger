@@ -13,39 +13,29 @@
 {$SERVER_NAME:localhost} {
 	log {
 		{$CADDY_SERVER_LOG_OPTIONS}
-		# Redact the authorization query parameter that can be set by Mercure
-		format filter {
-			request>uri query {
-				replace authorization REDACTED
-			}
-		}
 	}
 
 	root /app/public
 	encode zstd br gzip
-
-	mercure {
-		# Publisher JWT key
-		publisher_jwt {env.MERCURE_PUBLISHER_JWT_KEY} {env.MERCURE_PUBLISHER_JWT_ALG}
-		# Subscriber JWT key
-		subscriber_jwt {env.MERCURE_SUBSCRIBER_JWT_KEY} {env.MERCURE_SUBSCRIBER_JWT_ALG}
-		# Allow anonymous subscribers (double-check that it's what you want)
-		anonymous
-		# Enable the subscription API (double-check that it's what you want)
-		subscriptions
-		# Extra directives
-		{$MERCURE_EXTRA_DIRECTIVES}
-	}
-
-	vulcain
 
 	{$CADDY_SERVER_EXTRA_DIRECTIVES}
 
 	# Disable Topics tracking if not enabled explicitly: https://github.com/jkarlin/topics
 	header ?Permissions-Policy "browsing-topics=()"
 
+	# UI built into public/ (prod image): every other path that is not a file is a UI route.
+	# In dev public/index.html does not exist, so this is skipped and Vite serves the UI.
+	@ui {
+		file /index.html
+		not path /api /api/* /_* /bundles/*
+		not file {path}
+	}
+	rewrite @ui /index.html
+
+	@uiAssets path /assets/*
+	header @uiAssets Cache-Control "public, max-age=31536000, immutable"
+
 	@phpRoute {
-		not path /.well-known/mercure*
 		not file {path}
 	}
 	rewrite @phpRoute index.php

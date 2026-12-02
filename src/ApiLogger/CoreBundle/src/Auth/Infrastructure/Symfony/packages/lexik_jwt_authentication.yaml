@@ -2,3 +2,5 @@ lexik_jwt_authentication:
     secret_key: '%env(resolve:JWT_SECRET_KEY)%'
     public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
     pass_phrase: '%env(JWT_PASSPHRASE)%'
+    # How long a login lasts. There is no refresh token yet, so keep it a working day.
+    token_ttl: '%env(int:JWT_TOKEN_TTL)%'

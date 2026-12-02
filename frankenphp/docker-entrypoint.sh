@@ -42,6 +42,9 @@ if [ "$1" = 'frankenphp' ]; then
 	# Or about an error in project initialization
 	php bin/console -V
 
+	# JWT signing keys are not committed (config/jwt/*.pem is gitignored): create them once.
+	php bin/console lexik:jwt:generate-keypair --skip-if-exists
+
 	if grep -q ^DATABASE_URL= .env; then
 		echo 'Waiting for database to be ready...'
 		ATTEMPTS_LEFT_TO_REACH_DATABASE=60
@@ -64,10 +67,12 @@ if [ "$1" = 'frankenphp' ]; then
 			echo 'The database is now ready and reachable'
 		fi
 
-		# Migrations live inside each module, so scan the module dirs (not just ./migrations).
-		if [ "$(find ./migrations ./src/Modules/*/Infrastructure/Persistence/Migrations -iname 'Version*.php' -print -quit 2>/dev/null)" ]; then
-			php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
-		fi
+		# Migrations live inside the modules; doctrine_migrations knows every path (each bundle
+		# registers its own), so just run them — --allow-no-migration keeps an empty set quiet.
+		php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing --allow-no-migration
+
+		# First user from API_LOGGER_ADMIN_* — a no-op once any user exists.
+		php bin/console api-logger:user:bootstrap
 	fi
 
 	echo 'PHP app ready!'

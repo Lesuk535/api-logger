@@ -10,13 +10,6 @@ deptrac:
                     - { type: directory, value: src/ApiLogger/CoreBundle/src/Auth/.* }
                 must_not:
                     - { type: directory, value: src/ApiLogger/CoreBundle/src/Auth/Contract/.* }
-        - name: ExampleInternal
-          collectors:
-              - type: bool
-                must:
-                    - { type: directory, value: src/ApiLogger/CoreBundle/src/Example/.* }
-                must_not:
-                    - { type: directory, value: src/ApiLogger/CoreBundle/src/Example/Contract/.* }
         - name: SharedInternal
           collectors:
               - type: bool
@@ -28,9 +21,6 @@ deptrac:
         - name: AuthContract
           collectors:
               - { type: directory, value: src/ApiLogger/CoreBundle/src/Auth/Contract/.* }
-        - name: ExampleContract
-          collectors:
-              - { type: directory, value: src/ApiLogger/CoreBundle/src/Example/Contract/.* }
         - name: SharedContract
           collectors:
               - { type: directory, value: src/ApiLogger/CoreBundle/src/Shared/Contract/.* }
@@ -45,9 +35,6 @@ deptrac:
         AuthInternal:
             - AuthContract
             - SharedContract
-        ExampleInternal:
-            - ExampleContract
-            - SharedContract
 
         # Shared is the bottom of the stack: everyone may use it, it may use no one.
         SharedInternal:
@@ -55,11 +42,8 @@ deptrac:
 
         AuthContract:
             - SharedContract
-        ExampleContract:
-            - SharedContract
         SharedContract: ~
 
         CoreComposition:
             - AuthContract
-            - ExampleContract
             - SharedContract

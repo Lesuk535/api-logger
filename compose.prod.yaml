@@ -8,5 +8,13 @@ services:
       target: frankenphp_prod
     environment:
       APP_SECRET: ${APP_SECRET}
-      MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
-      MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
+      # Protects the JWT signing key generated on first start; never reuse the dev value.
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      # Keys live on the persisted caddy_data volume (/data), not in the image: generated
+      # once by the entrypoint, kept across deploys so users stay signed in.
+      JWT_SECRET_KEY: /data/jwt/private.pem
+      JWT_PUBLIC_KEY: /data/jwt/public.pem
+      # First user, created on start while the users table is empty. Not in compose.yaml on
+      # purpose: an empty real env var would shadow the dev values from .env.local.
+      API_LOGGER_ADMIN_EMAIL: ${API_LOGGER_ADMIN_EMAIL:-}
+      API_LOGGER_ADMIN_PASSWORD: ${API_LOGGER_ADMIN_PASSWORD:-}

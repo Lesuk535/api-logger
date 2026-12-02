@@ -1,0 +1,5 @@
+dist/
+package-lock.json
+LICENSE.tailadmin.md
+openapi.json
+src/lib/api/schema.d.ts
